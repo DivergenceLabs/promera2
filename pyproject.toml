@@ -1,0 +1,66 @@
+[project]
+name = "promera2"
+version = "0.1.0"
+description = "promera2: biomolecular co-folding, nanobody design and binder scoring"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-APACHE-2.0", "NOTICE"]
+requires-python = ">=3.12"
+dependencies = [
+    "cuequivariance==0.8.0",
+    "cuequivariance-ops-torch-cu12==0.8.0",
+    "cuequivariance-torch==0.8.0",
+    "einops>=0.8.2",
+    "huggingface-hub>=0.34",
+    "esm==3.4.1.post1",
+    "numpy>=2.4.2",
+    "pandas>=2.2",
+    "rapidfuzz>=3.9",
+    "biotite>=1.0",
+    "omegaconf>=2.3.0",
+    "pytorch-lightning==2.4.0",
+    "safetensors>=0.5.0",
+    "scipy>=1.17.0",
+    "tinyprot @ git+https://github.com/bjing2016/tinyprot.git@631f8b9a3993d17fd9d35a1384728d466e82af20",
+    "torch==2.9.0",
+    "triton==3.5.0",
+]
+
+[project.optional-dependencies]
+modal = ["modal==1.6.1"]
+pose-selection = ["anarcii==2.0.8"]
+
+[dependency-groups]
+dev = ["pytest>=8", "pandas>=2.2", "rapidfuzz>=3.9"]
+
+[build-system]
+requires = ["hatchling>=1.27"]  # license-files as a list
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples/frameworks" = "promera2/data/benchbench/frameworks"
+"examples/targets" = "promera2/data/benchbench/targets"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["promera2"]
+
+[tool.uv]
+index-strategy = "unsafe-best-match"
+# esm 3.4.1 declares torch 2.11, cuequivariance-torch 0.8.1 and the CUDA 13 build of the cuEquivariance kernels, which
+# installs over the CUDA 12 build used here. Its ESM-C model runs on the versions pinned here, so that build is excluded.
+override-dependencies = [
+    "torch==2.9.0",
+    "cuequivariance-torch==0.8.0",
+    "cuequivariance-ops-torch-cu13; sys_platform == 'never'",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

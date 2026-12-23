@@ -1,0 +1,65 @@
+# Nanobody design:  python -m promera2 design input=targets/ output=designs/ [key=value ...]
+#
+# Fixed in the code, not settings: every optimization step uses one of the design models of design.checkpoints,
+# picked at random; only the residue-type input carries the amino-acid probabilities and the gradient, while the
+# ESM-C input, the MSA profile feature and the query row of the MSA feature (its only row, since no MSA is used) get
+# the most probable amino acid at each designed position (argmax); the designed sequence is the argmax at the
+# optimization step with the lowest loss; the model gets the probabilities at a temperature T that follows a cosine
+# from 1.0 to 0.01 (probs: raised to the power 1/T and renormalized; logit: softmax(logits / T)); everything runs
+# under bfloat16 autocast.
+input:                 # folder of target JSON files
+output: designs        # <output>/<target>/sample<i>/design.json, one folder per design
+weights: ${oc.env:PROMERA2_WEIGHTS,weights}  # folder with the released model weights
+target_structure_dir:  # default: none; optional directory of <target>.cif for scanning/trunk target references
+framework_structure_dir:  # default: bundled parent CIFs; override with a directory of <framework>.cif
+binder_chain: B        # chain id of the nanobody; no target chain may use it
+
+sampling:
+  num_designs: 1       # designs per target; a target file that lists "seeds" gets one design per seed instead
+  seed:                # empty: a new random seed per design, written into its design.json; a number makes the run reproducible
+  framework_pool:      # CSV of VHH frameworks; empty: the packaged vhh_frameworks.csv
+
+design:
+  checkpoints: [promera2_design_50k, promera2_design_54k]  # the design models (names of model weights)
+  strategy: probs      # probs: projected gradient descent on the amino-acid probabilities
+                       # logit: normalized gradient steps on logits
+  objective: cdr_iptm  # the ipTM formula over the residue pairs between the target and the CDRs (cdr_iptm) or the
+                       # whole nanobody (iptm)
+  steps: 150           # optimization steps
+  recycling_steps: 1   # iterations of the trunk per optimization step (1: no recycling)
+  lm_dropout: 0.5      # dropout probability on the pair features computed from the ESM-C hidden states, in the
+                       # optimization steps only (not in scoring)
+  confidence_weight: 1.0  # weight of the loss term 1 - ipTM (the contact loss has epitope.weight)
+  allow_cysteine: false
+  probs:               # strategy: probs
+    step_scale: 0.05   # each step has the length step_scale x sqrt(number of designed positions)
+    init_noise: 0.01   # the start is the softmax of Gaussian noise with this standard deviation: nearly uniform
+                       # amino-acid probabilities
+
+epitope:               # what the "hotspots" of a target input do
+  mode: hotspot_restricted  # hotspot_restricted: the ipTM of the objective is computed against the hotspots only
+                            # contact_nll, contact_ce: the ipTM is computed against the whole target, plus weight x
+                            #   a contact loss on the hotspots (the mean over the hotspots)
+                            #   contact_nll: per hotspot, -log of the contact probability (the distogram probability
+                            #     of a distance under 12 A), averaged over the five nanobody residues with the highest
+                            #     contact probability
+                            #   contact_ce: per hotspot, the categorical cross-entropy contact loss of ColabDesign,
+                            #     averaged over the five nanobody residues with the lowest loss
+  weight: 0.0          # of the contact loss: 0 under hotspot_restricted, positive under the contact modes (for example 0.5)
+  scanning:            # each design picks one hotspot at random and keeps the hotspots within the radius of it
+    enabled: false     # uses target_structure_dir; input "structure" overrides it
+    radius_angstrom: 10.0
+
+scoring:
+  checkpoints: [promera2_score_a40k, promera2_score_b40k, promera2_score_a52k, promera2_score_c40k]  # the scoring models
+  recycling_steps: 4    # iterations of the trunk
+  seed: 0               # set before each scoring model runs: fixes its features and its diffusion samples
+  save_pae: false        # pae_<scoring model>.npz in the folder of design.json
+  save_structure: false  # structure_<scoring model>.cif: first sample; five are checked under diffusion policy, otherwise one only if saving
+  mirror_filter:
+    policy: none  # opt in with trunk or diffusion; both checks require every critic to call normal
+    target_structure:  # trunk: full target reference mmCIF (exact sequences, all C-alpha atoms)
+    target_chain_map: {}  # input target chain -> reference chain, defaults to same name
+    framework_structures: {}  # trunk only: exact framework name -> native parent mmCIF
+    binder_structure:  # trunk only: exact parent mmCIF fallback
+    binder_chain:      # chain in parent mmCIF; omit only for a single protein chain

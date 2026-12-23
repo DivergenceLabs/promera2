@@ -1,0 +1,58 @@
+model:
+  msas_per_trunk_iter: 1024
+  dims:
+    atom_s: 144
+    atom_z: 16
+    token_s: 384
+    token_z: 256
+    atom_feature_dim: 389
+    atoms_per_window_queries: 32
+    atoms_per_window_keys: 128
+  num_bins: 64
+  min_dist: 2.0
+  max_dist: 22.0
+  esmc_args:
+    model_name: biohub/ESMC-6B
+    lm_dim: 2560
+    num_layers: 80
+  msa_args:
+    msa_s: 64
+    msa_blocks: 4
+  pairformer_args:
+    num_blocks: 48
+    bf16_state: false
+    fused_residual: true
+    fused_triangle_epilogue: false  # that kernel needs a BF16 state
+    checkpoint_group_size: 2
+  score_model_args:
+    dim_fourier: 256
+    atom_encoder_depth: 3
+    atom_encoder_heads: 4
+    atom_rope_spatial_pairs_per_axis: 6
+    atom_rope_spatial_base_frequency: 100.0
+    atom_rope_spatial_frequency_scale: 100.53096491487338
+    token_rope_spatial_pairs_per_axis: 8
+    token_rope_spatial_base_frequency: 625.0
+    token_rope_spatial_frequency_scale: 25.132741228718345
+    token_transformer_depth: 12
+    token_transformer_heads: 16
+    atom_decoder_depth: 3
+    atom_decoder_heads: 4
+    conditioning_transition_layers: 2
+  confidence_module_args:
+    num_dist_bins: 64
+    max_dist: 22
+    pairformer:
+      num_blocks: 4
+      bf16_state: true
+      fused_residual: true  # both set per set of model weights by load_weights.py
+      fused_triangle_epilogue: true
+diffusion:
+  sigma_min: 0.0004
+  sigma_max: 160.0
+  sigma_data: 16.0
+  gamma_0: 0.8
+  gamma_min: 1.0
+  noise_scale: 1.003
+  rho: 7
+  step_scale: 1.5

@@ -1,0 +1,16 @@
+{
+  "target": {
+    "A": {
+      "type": "protein",
+      "sequence": "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGSTDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVSDGNGMNAWVAWRNRCKGTDVQAWIRGCRL"
+    }
+  },
+  "hotspots": [
+    "A:35",
+    "A:52",
+    "A:62",
+    "A:63",
+    "A:101",
+    "A:108"
+  ]
+}

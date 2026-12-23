@@ -1,0 +1,63 @@
+# Nanobody refinement:  python -m promera2 refine input=binders/ output=refined/ [key=value ...]
+#
+# Settings that change fewer positions, for designs that already score well:  design.steps=40
+# refine.temperature.max=0.7 refine.temperature.start=apex refine.logit.one_hot_init_scale=2.0
+input:                 # folder of binder JSON files
+output: refined        # <output>/<input>/sample<i>/branch<b>/design.json: one sample<i> folder per refinement, one
+                       # branch<b> folder per branch
+weights: ${oc.env:PROMERA2_WEIGHTS,weights}  # folder with the released model weights
+target_structure_dir:  # default: none; optional directory of <target>.cif for scanning/trunk target references
+framework_structure_dir:  # default: bundled parent CIFs; override with a directory of <framework>.cif
+binder_chain: B
+
+sampling:
+  num_designs: 1       # refinements per input, each with refine.n_fork branches; an input that lists "seeds"
+                       # gets one refinement per seed instead
+  seed:                # empty: a new random seed per refinement, written into its design.json files; a number makes
+                       # the run reproducible
+
+design:                # as in nanobody_design.yaml
+  checkpoints: [promera2_design_50k, promera2_design_54k]  # the design models (names of model weights)
+  objective: cdr_iptm
+  steps: 80
+  recycling_steps: 1
+  lm_dropout: 0.5
+  confidence_weight: 1.0
+  allow_cysteine: false
+
+refine:
+  strategy: probs      # probs | logit, as design.strategy
+  n_fork: 4            # branches after the temperature maximum; each gives one refined sequence
+  temperature:         # the temperature T of the optimization, as in design (nanobody_design.yaml); here it rises and falls
+    min: 0.01
+    max: 1.15          # a higher maximum changes more positions
+    start: min         # min: rise from min to max, start the branches there, fall back to min
+                       # apex: start at max, with the branches from the first step, and only fall
+    apex_fraction: 0.5 # with start: min, the fraction of the optimization steps up to the temperature maximum
+  logit:
+    one_hot_init_scale: 0.8  # the input enters as one-hot logits times this scale (under probs, their softmax);
+                             # a smaller scale lets the result move further from the input
+  probs:               # strategy: probs
+    step_scale: 0.1
+    step_follows_temperature: true  # the step shrinks with the temperature
+
+epitope:               # as in nanobody_design.yaml; acts on the "hotspots" of the input file
+  mode: hotspot_restricted
+  weight: 0.0
+  scanning:
+    enabled: false
+    radius_angstrom: 10.0
+
+scoring:
+  checkpoints: [promera2_score_a40k, promera2_score_b40k, promera2_score_a52k, promera2_score_c40k]  # the scoring models
+  recycling_steps: 4    # iterations of the trunk
+  seed: 0               # set before each scoring model runs: fixes its features and its diffusion samples
+  save_pae: false        # pae_<scoring model>.npz in the folder of design.json
+  save_structure: false  # structure_<scoring model>.cif: first sample; five are checked under diffusion policy, otherwise one only if saving
+  mirror_filter:
+    policy: none  # opt in with trunk or diffusion; both checks require every critic to call normal
+    target_structure:  # trunk: full target reference mmCIF (exact sequences, all C-alpha atoms)
+    target_chain_map: {}  # input target chain -> reference chain, defaults to same name
+    framework_structures: {}  # trunk only: exact framework name -> native parent mmCIF
+    binder_structure:  # trunk only: exact parent mmCIF fallback
+    binder_chain:      # chain in parent mmCIF; omit only for a single protein chain

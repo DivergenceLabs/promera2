@@ -1,0 +1,28 @@
+# Structure prediction:  python -m promera2 fold input=complexes/ output=predictions/ [key=value ...]
+input:                 # folder of JSON files, one tinyprot schema (a dictionary of chains) per complex
+output: predictions    # <output>/<complex>/<complex>_seed<s>_samp<n>.cif and _conf.json
+weights: ${oc.env:PROMERA2_WEIGHTS,weights}  # folder with the released model weights
+checkpoint: promera2_score_a52k  # name of the model weights: a key of CHECKPOINTS in promera2/utils/load_weights.py
+msa_dir:               # folder of MSAs as tinyprot.mmseqs2 writes them; empty: tinyprot's cache
+assert_msa: true       # a protein chain without an MSA is an error, unless its entry in the input file says "use_msa": false
+recycling_steps: 4     # iterations of the trunk
+diffusion_samples: 5   # per seed, drawn from one run of the trunk
+diffusion_steps: 200
+num_seeds: 1
+seed: 0                # seed index s (0 to num_seeds - 1) runs with seed + s
+skip_existing: true    # false: predict finished complexes again
+save_full_confidence: false  # also the PAE matrix of each diffusion sample, as _samp<n>_conf.npz
+save_distogram: false  # also the distogram probabilities of the trunk, as <complex>_seed<s>_distogram.npy
+save_traj: false       # also the noisy coordinates at every tenth diffusion step of each diffusion sample, as
+                       # _samp<n>_traj.cif (a multi-model mmCIF file with one set of coordinates per saved step;
+                       # the final coordinates are in _samp<n>.cif)
+
+diffusion:
+    sigma_min: 0.0004
+    sigma_max: 160.0
+    sigma_data: 16.0
+    rho: 7
+    gamma_0: 0.8
+    gamma_min: 1.0
+    noise_scale: 1.003
+    step_scale: 1.5

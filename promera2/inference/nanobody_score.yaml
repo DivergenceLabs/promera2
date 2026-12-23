@@ -1,0 +1,21 @@
+# Binder scoring:  python -m promera2 score input=binders/ output=scores/ [key=value ...]
+input:                 # folder of JSON files, one per target with its binders
+output: scores         # <output>/<target>/<binder>/score.json
+weights: ${oc.env:PROMERA2_WEIGHTS,weights}  # folder with the released model weights
+target_structure_dir:  # default: none; optional directory of <target>.cif for trunk target references
+framework_structure_dir:  # default: bundled parent CIFs; override with a directory of <framework>.cif
+binder_chain: B        # chain id of the binder; no target chain may use it
+
+scoring:
+  checkpoints: [promera2_score_a40k, promera2_score_b40k, promera2_score_a52k, promera2_score_c40k]  # the scoring models
+  recycling_steps: 4    # iterations of the trunk
+  seed: 0               # set before each scoring model runs: fixes its features and its diffusion samples
+  save_pae: false        # pae_<scoring model>.npz in the folder of score.json
+  save_structure: false  # structure_<scoring model>.cif: first sample; five are checked under diffusion policy, otherwise one only if saving
+  mirror_filter:
+    policy: none  # external binders need no reference structures; opt in with trunk or diffusion
+    target_structure:  # trunk: full target reference mmCIF (exact sequences, all C-alpha atoms)
+    target_chain_map: {}  # input target chain -> reference chain, defaults to same name
+    framework_structures: {}  # trunk only: exact framework name -> native parent mmCIF
+    binder_structure:  # trunk only: exact parent mmCIF fallback
+    binder_chain:      # chain in parent mmCIF; omit only for a single protein chain

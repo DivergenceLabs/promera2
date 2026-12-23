@@ -1,0 +1,129 @@
+promera2 includes code derived from the projects below. Each part stays under its own license.
+
+1. Boltz
+   https://github.com/jwohlwend/boltz
+   MIT License
+   Copyright (c) 2024 Jeremy Wohlwend, Gabriele Corso, Saro Passaro
+   Derived code, modified:
+     promera2/model/: model.py, trunk.py, encoders.py, transformers.py, diffusion.py,
+       confidence.py, utils.py, sampler.py
+     promera2/model/layers/: attention.py, outer_product_mean.py, pair_averaging.py,
+       transition.py, triangular_mult.py
+     promera2/utils/geometry.py (weighted_rigid_align)
+     promera2/inference/confidence.py (tm_function)
+
+2. alphafold3-pytorch
+   https://github.com/lucidrains/alphafold3-pytorch
+   MIT License
+   Copyright (c) 2024 Phil Wang
+   Derived code, modified, received through Boltz:
+     promera2/model/: encoders.py, transformers.py, diffusion.py, utils.py
+     promera2/utils/geometry.py (weighted_rigid_align)
+
+3. ESM
+   https://github.com/Biohub/esm
+   MIT License
+   Copyright 2026 Chan Zuckerberg Biohub, Inc.
+   The file esm/models/esmfold2/layers.py of ESM 3.4.1.post1 is marked as licensed under
+   the Apache License, Version 2.0, with its own copyright line:
+   Copyright 2026 Biohub. All rights reserved.
+   Derived code, modified:
+     promera2/model/esmc.py (SingleToPair, ESMFold2LanguageModelShim), from
+       esm/models/esmfold2/layers.py
+     promera2/model/layers/attention.py (build_atom_3d_rope, apply_atom_3d_rope), from
+       esm/models/esmfold2/layers.py
+     promera2/model/layers/fused_triangle.py (the fused output step of the triangle
+       multiplication), modeled on esm/models/esmfold2/kernels/trimul_with_residual.py
+
+4. PyTorch3D
+   https://github.com/facebookresearch/pytorch3d
+   BSD 3-Clause License
+   Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+   Derived code:
+     promera2/model/utils.py (_copysign, quaternion_to_matrix, random_quaternions,
+       random_rotations), not modified
+     promera2/utils/geometry.py (weighted_rigid_align: the checks for a unique rotation),
+       modified, received through alphafold3-pytorch and Boltz
+
+--------------------------------------------------------------------------------
+MIT License
+For the code from Boltz, alphafold3-pytorch and ESM listed above.
+
+Boltz
+Copyright (c) 2024 Jeremy Wohlwend, Gabriele Corso, Saro Passaro
+
+alphafold3-pytorch
+Copyright (c) 2024 Phil Wang
+
+ESM
+Copyright 2026 Chan Zuckerberg Biohub, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+License text of PyTorch3D
+For the code from PyTorch3D listed above.
+
+BSD License
+
+For PyTorch3D software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Meta nor the names of its contributors may be used to
+   endorse or promote products derived from this software without specific
+   prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+Apache License, Version 2.0
+For the code from the ESM file esm/models/esmfold2/layers.py.
+
+The text of the license is in the file LICENSE-APACHE-2.0, next to this file.
+
+Changes:
+  promera2/model/esmc.py and promera2/model/layers/attention.py hold code modified from
+  esm/models/esmfold2/layers.py: SingleToPair with small changes; LanguageModelShim,
+  build_3d_rope and apply_rotary_emb_3d renamed and rewritten.
+
+Bundled framework and target assets:
+BenchBench-NanobodyDesign, Benchling-Labs.
+https://github.com/Benchling-Labs/benchbench-nanobodydesign
+Upstream Apache-2.0; see LICENSE-APACHE-2.0. Original target provenance and
+structure headers are retained in examples/.
